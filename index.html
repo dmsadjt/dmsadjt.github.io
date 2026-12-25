@@ -59,6 +59,7 @@
                 <p class="sidebar-heading">Work</p>
                 <nav class="work-nav">
                     <a href="#" class="work-link active" data-target="cs-warehouse-receiving">Receiving stock across two systems</a>
+                    <a href="#" class="work-link" data-target="cs-delivery-app">Updating a delivery app</a>
                     <a href="#" class="work-link" data-target="cs-wordpress-astro">WordPress to Astro rebuild</a>
                     <a href="#" class="work-link" data-target="cs-pdf-viewer">Ditching the PDF library</a>
                     <a href="#" class="work-link" data-target="cs-approval-engine">Multi-level approval engine</a>
@@ -140,7 +141,7 @@ Head office: goods receipt, or stock posted as is</code></pre>
                     <p>A repeated message currently gets an error back. That protects the stock, but from the sender's side "this failed" and "this already worked" look the same. I'd return a separate "already processed" result, so the failure log only shows things someone needs to fix.</p>
 
                     <h2>Outcome</h2>
-                    <p>The flow is part of a pilot at one warehouse. I handed the feature over to another developer when I moved on to updating the delivery app for the new warehouse process. My team and I also wrote technical documentation, so solution designers and QA can look up how the system behaves during testing and support.</p>
+                    <p>The flow is part of a pilot at one warehouse. I handed the feature over to another developer when I moved on to <a href="#" class="inline-link" data-target="cs-delivery-app">updating the delivery app</a> for the new warehouse process. My team and I also wrote technical documentation, so solution designers and QA can look up how the system behaves during testing and support.</p>
 
                     <h2>Skills demonstrated</h2>
                     <ul>
@@ -148,6 +149,75 @@ Head office: goods receipt, or stock posted as is</code></pre>
                         <li>Designing for retries and repeated messages</li>
                         <li>Working out a business process from unclear requirements and legacy code</li>
                         <li>Leaving a feature in a state someone else can take over</li>
+                    </ul>
+                </div>
+
+                <div class="case-study" id="cs-delivery-app">
+                    <h1>Updating a Delivery App for a New Warehouse Process</h1>
+
+                    <table class="meta-table">
+                        <tr><td>Project</td><td>A delivery app used by drivers, updated to work with a new warehouse system</td></tr>
+                        <tr><td>Status</td><td>Part of a pilot at one warehouse</td></tr>
+                        <tr><td>Role</td><td>Developer on the delivery app changes</td></tr>
+                        <tr><td>Stack</td><td><code>Android</code> <code>Kotlin</code> <code>Java</code></td></tr>
+                    </table>
+
+                    <h2>Context</h2>
+                    <p>The delivery app was there before the warehouse system. A driver opens it, confirms the goods for a trip, delivers them, and records anything the customer sends back.</p>
+                    <p>Then the warehouse process changed. The new system tracks products by lot, and it plans how each vehicle is loaded. The app knew about neither. My job was to bring it up to date, after I'd finished the <a href="#" class="inline-link" data-target="cs-warehouse-receiving">supplier receiving flow</a>.</p>
+
+                    <h2>Where the app fits</h2>
+                    <pre><code>Head office: delivery orders
+   │
+   ▼
+Warehouse: orders split into trips per driver
+   │
+   ▼
+Warehouse: picking, then loading
+   │
+   ▼
+Delivery app: handover to the driver
+   │
+   ▼
+Delivery app: delivery and returns</code></pre>
+                    <p>I worked on the last two steps. The picking and loading steps, including the loading sequence the app now relies on, were built by our principal engineer.</p>
+
+                    <h2>The handover check that stopped being true</h2>
+                    <p>At handover, the driver used to confirm one thing: the goods match this trip. That worked while a vehicle only carried one trip at a time.</p>
+                    <p>The new loading process fills spare space with goods for the next trip. Say a vehicle holds 300 units, the first trip needs 200, and the second needs 300:</p>
+                    <table class="data-table">
+                        <thead>
+                            <tr><th></th><th>Trip 1 goods</th><th>Trip 2 goods</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Loaded before trip 1</td><td>200</td><td>100</td></tr>
+                            <tr><td>Loaded before trip 2</td><td>0</td><td>200</td></tr>
+                        </tbody>
+                    </table>
+                    <p>That saves loading time later, but now the vehicle leaves with 300 units for a trip that only needs 200. By the old rule, a correct load looks like a mistake.</p>
+                    <p>Accepting any difference would have been the easy fix, but then the check wouldn't mean anything. So the app compares the handover with the loading sequence instead. The question changed from "does this match the trip?" to "does this match what was planned for this vehicle?"</p>
+
+                    <h2>Tracking lots to the customer and back</h2>
+                    <p>I added lots to the products in the app, so a delivery records which lot went out and not just how many units.</p>
+                    <p>Partial returns needed the same detail, because returned stock has to go back to the right lot. The driver picks the lot, and two things are checked:</p>
+                    <ul>
+                        <li>The lot was actually delivered to that customer</li>
+                        <li>The returned quantity isn't more than what was delivered from that lot</li>
+                    </ul>
+
+                    <h2>A gap we left open on purpose</h2>
+                    <p>While working on returns, I found that the stock documents could hold a return reason per lot, but the delivery order couldn't. If two lots come back for different reasons, the delivery order can't show which reason belongs to which lot.</p>
+                    <p>I raised it with my manager. The goal was to keep the app working with the new warehouse process, not to redesign its documents, so we left it out of scope.</p>
+
+                    <h2>What I'd do differently</h2>
+                    <p>If a customer received two lots of the same product, the driver can still pick the wrong one. Both pass the checks, and the total still looks right. I'd look at scanning the lot label, so the record comes from the goods and not from memory.</p>
+
+                    <h2>Skills demonstrated</h2>
+                    <ul>
+                        <li>Changing an existing app to fit a new business process</li>
+                        <li>Replacing a check that no longer fit, instead of switching it off</li>
+                        <li>Carrying lot detail through delivery and returns</li>
+                        <li>Spotting a data model gap early and raising it before deciding on scope</li>
                     </ul>
                 </div>
 
